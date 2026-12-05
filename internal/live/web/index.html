@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cs-stalker live</title>
+<style>
+@font-face {
+  font-family: "Saira";
+  src: url("/fonts/saira.woff2") format("woff2-variations"), url("/fonts/saira.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+}
+
+:root {
+  --bg: #18202b;
+  --panel: #212b38;
+  --panel-raised: #283444;
+  --line: #34414f;
+  --ink: #e9edf2;
+  --muted: #93a1b3;
+  --accent: #e6a23c;
+  --ct: #7aa2e3;
+  --t: #e0b25c;
+  --win: #4fbf7f;
+  --loss: #e5574f;
+  --ban: #e5484d;
+
+  --tier-1: #b0c3d9;
+  --tier-2: #5e98d9;
+  --tier-3: #4b69ff;
+  --tier-4: #8847ff;
+  --tier-5: #d32ce6;
+  --tier-6: #eb4b4b;
+  --tier-7: #e4ae39;
+
+  --party-1: #e6a23c;
+  --party-2: #4fbf7f;
+  --party-3: #d32ce6;
+  --party-4: #7aa2e3;
+  --party-5: #eb4b4b;
+
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Saira", system-ui, sans-serif;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+a { color: inherit; }
+
+.page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.75rem, 3vw, 2rem) 3rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-stretch: 72%;
+  letter-spacing: 0.01em;
+}
+
+.brand span {
+  margin-left: 0.35rem;
+  padding: 0.05em 0.4em;
+  background: var(--ban);
+  color: #fff;
+  font-size: 0.7em;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  vertical-align: 0.15em;
+}
+
+.lights {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.light::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--line);
+  vertical-align: 0.05em;
+}
+
+.light.on { color: var(--ink); }
+.light.on::before { background: var(--win); box-shadow: 0 0 0.5rem color-mix(in srgb, var(--win) 70%, transparent); }
+.light.warn::before { background: var(--accent); }
+.light.off::before { background: var(--loss); }
+
+.match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.match h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  font-stretch: 68%;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.match .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--muted);
+}
+
+.score b { color: var(--ink); font-size: 1.15rem; }
+.score .ct { color: var(--ct); }
+.score .t { color: var(--t); }
+.side-CT { color: var(--ct); }
+.side-T { color: var(--t); }
+
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--panel);
+  border-left: 3px solid var(--muted);
+  border-radius: 0 3px 3px 0;
+  color: var(--muted);
+}
+
+.notice.warn { border-left-color: var(--accent); color: var(--ink); }
+.notice.bad { border-left-color: var(--loss); color: var(--ink); }
+
+.players {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  --party: transparent;
+  display: grid;
+  grid-template-columns: 3rem minmax(10rem, 1fr) 6.5rem 4.5rem repeat(3, 3.6rem) 6rem 13rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.55rem 0.9rem 0.55rem 0.75rem;
+  background: var(--panel);
+  border-left: 4px solid var(--party);
+  border-radius: 0 3px 3px 0;
+}
+
+.player.party-1 { --party: var(--party-1); }
+.player.party-2 { --party: var(--party-2); }
+.player.party-3 { --party: var(--party-3); }
+.player.party-4 { --party: var(--party-4); }
+.player.party-5 { --party: var(--party-5); }
+
+.player.banned {
+  background: color-mix(in srgb, var(--ban) 16%, var(--panel));
+}
+
+.head {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: none;
+  padding-top: 0;
+  padding-bottom: 0.2rem;
+}
+
+.head .num, .num { text-align: right; }
+
+.avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 3px;
+  background: var(--panel-raised);
+  object-fit: cover;
+  display: block;
+}
+
+.who { min-width: 0; }
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.name a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.name a:hover { text-decoration: underline; }
+
+.tag {
+  flex: none;
+  padding: 0 0.35em;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.tag.party { background: var(--party); color: var(--bg); }
+.tag.ban { background: var(--ban); color: #fff; }
+.tag.private { border: 1px solid var(--line); color: var(--muted); }
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.lvl {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.3em;
+  border: 2px solid var(--level, var(--muted));
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 0.75rem;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.plate {
+  justify-self: end;
+  padding: 0.05em 0.4em 0.05em 0.3em;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 30%, var(--panel)), var(--panel) 90%);
+  border-left: 0.28em solid var(--tier);
+  color: var(--tier);
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-stretch: 68%;
+  font-style: italic;
+  line-height: 1.1;
+  transform: skewX(-12deg);
+  white-space: nowrap;
+}
+
+.plate .lo { font-size: 0.62em; }
+
+.tier-1 { --tier: var(--tier-1); }
+.tier-2 { --tier: var(--tier-2); }
+.tier-3 { --tier: var(--tier-3); }
+.tier-4 { --tier: var(--tier-4); }
+.tier-5 { --tier: var(--tier-5); }
+.tier-6 { --tier: var(--tier-6); }
+.tier-7 { --tier: var(--tier-7); }
+
+.rating { font-size: 1.15rem; font-weight: 700; }
+.pos { color: var(--win); }
+.neg { color: var(--loss); }
+
+.skill { display: grid; gap: 0.2rem; }
+.skill b { font-weight: 600; text-align: right; }
+.skill i {
+  display: block;
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.skill i span { display: block; height: 100%; background: var(--muted); }
+.skill.good i span { background: var(--win); }
+.skill.great i span { background: var(--accent); }
+
+.faceit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.flevel {
+  --level: #eeeeee;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--level);
+  border-radius: 50%;
+  color: var(--level);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.faceit-2 { --level: #1ce400; }
+.faceit-3 { --level: #ffc800; }
+.faceit-4 { --level: #ff6309; }
+.faceit-5 { --level: #fe1f00; }
+
+.elo { color: var(--muted); font-size: 0.875rem; }
+
+.links {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.links a {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.links a:hover { color: var(--ink); border-color: var(--muted); }
+
+.dash { color: var(--line); }
+
+.loading {
+  display: inline-block;
+  width: 2.5rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--panel-raised), var(--line), var(--panel-raised));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-stretch: 80%;
+}
+
+footer {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.dim .player { opacity: 0.72; }
+
+@media (max-width: 60rem) {
+  .player {
+    grid-template-columns: 3rem 1fr auto;
+    grid-template-areas:
+      "avatar who premier"
+      "avatar stats stats";
+    row-gap: 0.4rem;
+  }
+  .player .avatar { grid-area: avatar; align-self: start; }
+  .player .who { grid-area: who; }
+  .player .plate, .player .cell-premier { grid-area: premier; }
+  .player .stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
+  .player .skill { min-width: 3.5rem; }
+  .head { display: none; }
+}
+
+@media (min-width: 60.01rem) {
+  .player .stats { display: contents; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 class="brand">cs-stalker<span>LIVE</span></h1>
+    <div class="lights">
+      <span class="light" id="light-link">Page</span>
+      <span class="light" id="light-steam">Steam</span>
+      <span class="light" id="light-cs2">CS2</span>
+      <span class="light" id="light-gsi">GSI</span>
+    </div>
+  </header>
+  <main id="main">
+    <div class="empty"><strong>Connecting…</strong>Waiting for the local server.</div>
+  </main>
+  <footer id="footer"></footer>
+</div>
+<script>
+const main = document.getElementById("main");
+const footer = document.getElementById("footer");
+let connected = false;
+let last = null;
+
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[c]));
+
+const thousands = (n) => Math.trunc(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+const loading = '<span class="loading"></span>';
+const dash = '<span class="dash">—</span>';
+
+const modes = {
+  competitive: "Competitive", premier: "Premier", casual: "Casual", deathmatch: "Deathmatch",
+  scrimcomp2v2: "Wingman", gungameprogressive: "Arms Race", survival: "Danger Zone", custom: "Custom",
+};
+
+function mapName(name) {
+  const base = String(name || "").split("/").pop();
+  return base.replace(/^(de|cs|ar|dz|gd|aim|fy)_/, "").replace(/_/g, " ") || "Unknown map";
+}
+
+function premier(rating) {
+  if (!rating || rating <= 0) return dash;
+  const tier = Math.min(Math.floor(rating / 5000) + 1, 7);
+  const text = rating < 1000
+    ? `<span class="lo">${rating}</span>`
+    : `${thousands(rating / 1000)}<span class="lo">,${String(rating % 1000).padStart(3, "0")}</span>`;
+  return `<span class="plate tier-${tier}">${text}</span>`;
+}
+
+function faceitTier(level) {
+  if (level >= 10) return 5;
+  if (level >= 8) return 4;
+  if (level >= 4) return 3;
+  if (level >= 2) return 2;
+  return 1;
+}
+
+function skill(value) {
+  const v = Math.round(value || 0);
+  const cls = v >= 80 ? "great" : v >= 60 ? "good" : "";
+  return `<span class="skill ${cls}"><b>${v}</b><i><span style="width:${Math.max(0, Math.min(100, v))}%"></span></i></span>`;
+}
+
+function signed(value) {
+  const fixed = value.toFixed(2);
+  return value > 0 ? "+" + fixed : fixed;
+}
+
+function steamLevelColor(level) {
+  if (level >= 100) return "var(--tier-6)";
+  if (level >= 50) return "var(--tier-4)";
+  if (level >= 20) return "var(--tier-2)";
+  if (level >= 10) return "var(--tier-1)";
+  return "var(--muted)";
+}
+
+function cell(player, source, render) {
+  if (player.pending?.includes(source)) return loading;
+  const value = player[source];
+  if (!value) {
+    const err = player.errors?.[source];
+    return err ? `<span class="dash" title="${esc(source)}: ${esc(err)}">—</span>` : dash;
+  }
+  return render(value);
+}
+
+function renderPlayer(p) {
+  const steam = p.steam || {};
+  const leetify = p.leetify;
+  const name = steam.name || leetify?.name || p.steamId;
+  const banned = leetify?.bans?.length > 0;
+  const classes = ["player"];
+  if (p.party) classes.push("party-" + (((p.party - 1) % 5) + 1));
+  if (banned) classes.push("banned");
+
+  const tags = [];
+  if (p.party) tags.push(`<span class="tag party">PARTY ${p.party}</span>`);
+  if (banned) tags.push(`<span class="tag ban" title="Banned on ${esc(leetify.bans.join(", "))}">BANNED</span>`);
+  if (leetify?.private) tags.push('<span class="tag private">PRIVATE</span>');
+
+  const sub = [];
+  if (steam.level !== undefined && p.steam) sub.push(`<span class="lvl" style="--level:${steamLevelColor(steam.level)}" title="Steam level">${steam.level}</span>`);
+  if (leetify?.matches) sub.push(`${thousands(leetify.matches)} matches`);
+  if (leetify?.matches) sub.push(`${Math.round(leetify.winrate * 100)}% WR`);
+  if (!leetify && p.errors?.leetify) sub.push(`Leetify: ${esc(p.errors.leetify)}`);
+
+  const avatar = steam.avatar
+    ? `<img class="avatar" src="${esc(steam.avatar)}" alt="" loading="lazy">`
+    : '<span class="avatar"></span>';
+
+  const faceit = (() => {
+    if (p.pending?.includes("faceit") && !p.faceit) return loading;
+    const level = p.faceit?.level || leetify?.faceitLevel;
+    const elo = p.faceit?.elo || leetify?.faceitElo;
+    if (!level) return dash;
+    return `<span class="faceit"><span class="elo">${elo ? thousands(elo) : ""}</span><span class="flevel faceit-${faceitTier(level)}">${level}</span></span>`;
+  })();
+
+  const links = [
+    `<a href="https://steamcommunity.com/profiles/${esc(p.steamId)}" target="_blank" rel="noreferrer">STEAM</a>`,
+    `<a href="https://leetify.com/app/profile/${esc(p.steamId)}" target="_blank" rel="noreferrer">LEETIFY</a>`,
+  ];
+  if (p.faceit?.url) links.push(`<a href="${esc(p.faceit.url)}" target="_blank" rel="noreferrer">FACEIT</a>`);
+
+  return `<li class="${classes.join(" ")}">
+    ${avatar}
+    <div class="who">
+      <div class="name"><a href="https://steamcommunity.com/profiles/${esc(p.steamId)}" target="_blank" rel="noreferrer">${esc(name)}</a>${tags.join("")}</div>
+      <div class="sub">${sub.join("") ? sub.map((s) => `<span>${s}</span>`).join("") : (p.pending?.length ? loading : "")}</div>
+    </div>
+    <div class="num cell-premier">${cell(p, "leetify", (l) => premier(l.premier))}</div>
+    <div class="stats">
+      <div class="num rating">${cell(p, "leetify", (l) => l.rating == null ? dash : `<span class="${l.rating < 0 ? "neg" : "pos"}" title="Leetify rating">${signed(l.rating)}</span>`)}</div>
+      <div title="Aim">${cell(p, "leetify", (l) => l.private ? dash : skill(l.aim))}</div>
+      <div title="Utility">${cell(p, "leetify", (l) => l.private ? dash : skill(l.utility))}</div>
+      <div title="Positioning">${cell(p, "leetify", (l) => l.private ? dash : skill(l.positioning))}</div>
+      <div class="num" title="FACEIT">${faceit}</div>
+      <div class="links">${links.join("")}</div>
+    </div>
+  </li>`;
+}
+
+function orderPlayers(players) {
+  const firstIndex = {};
+  players.forEach((p, i) => {
+    if (p.party && firstIndex[p.party] === undefined) firstIndex[p.party] = i;
+  });
+  return players
+    .map((p, i) => ({ p, key: p.party ? firstIndex[p.party] : i, i }))
+    .sort((a, b) => a.key - b.key || a.i - b.i)
+    .map((x) => x.p);
+}
+
+function header(state) {
+  const gsi = state.gsi;
+  if (state.phase === "match" && gsi) {
+    const mode = modes[gsi.mode] || gsi.mode || "";
+    const team = gsi.team ? `<span>You're <b class="side-${esc(gsi.team)}">${esc(gsi.team)}</b></span>` : "";
+    const round = gsi.phase === "warmup" ? "<span>Warmup</span>" : (gsi.round || gsi.ct || gsi.t) ? `<span>Round ${gsi.round + 1}</span>` : "";
+    return `<div class="match"><h2>${esc(mapName(gsi.map))}</h2><div class="facts">
+      ${mode ? `<span>${esc(mode)}</span>` : ""}
+      <span class="score"><b class="ct">${gsi.ct}</b> : <b class="t">${gsi.t}</b></span>
+      ${round}${team}</div></div>`;
+  }
+  const titles = {
+    closed: "CS2 is closed",
+    steam: "Can't read Steam",
+    menu: "In the menu",
+    match: "In a match",
+  };
+  return `<div class="match"><h2>${esc(titles[state.phase] || "")}</h2></div>`;
+}
+
+function notices(state) {
+  const out = [];
+  if (state.phase === "steam") {
+    out.push(`<p class="notice bad">${esc(state.steamError)}. Make sure Steam is running and signed in.</p>`);
+  }
+  if (state.phase === "match" && state.source === "fallback") {
+    out.push(state.gsiSeen
+      ? '<p class="notice warn">Started mid-match, so this is a guess: the newest group of players Steam logged within 90 seconds of each other.</p>'
+      : '<p class="notice warn">No game state from CS2 yet, so this is a guess: the newest group of players Steam logged. Restart CS2 once so it loads the GSI config.</p>');
+  }
+  if (state.lastMatch) {
+    out.push('<p class="notice">Showing your last match.</p>');
+  }
+  return out.join("");
+}
+
+function render(state) {
+  last = state;
+  setLight("light-link", connected ? "on" : "off");
+  setLight("light-steam", state.phase === "steam" ? "off" : state.cs2 && state.self ? "on" : "");
+  setLight("light-cs2", state.cs2 ? "on" : "");
+  setLight("light-gsi", state.gsiSeen ? "on" : state.cs2 ? "warn" : "");
+
+  const players = orderPlayers(state.players || []);
+  let body = header(state) + notices(state);
+
+  if (players.length === 0) {
+    const empty = {
+      closed: ["Start CS2", "The player list fills in once you join a server."],
+      steam: ["Waiting for Steam", "The list comes from the Steam client's recently-played-with log."],
+      menu: ["Queue up", "Players appear as soon as you join a server."],
+      match: ["Waiting for players", "Steam hasn't logged anyone on this server yet."],
+    }[state.phase] || ["", ""];
+    body += `<div class="empty"><strong>${esc(empty[0])}</strong>${esc(empty[1])}</div>`;
+  } else {
+    body += `<ul class="players${state.lastMatch ? " dim" : ""}">
+      <li class="player head"><span></span><span>Player</span><span class="num">Premier</span>
+        <span class="stats"><span class="num">Leetify</span><span class="num">Aim</span><span class="num">Util</span><span class="num">Pos</span><span class="num">FACEIT</span><span></span></span></li>
+      ${players.map(renderPlayer).join("")}
+    </ul>`;
+  }
+  main.innerHTML = body;
+
+  const parties = new Set(players.filter((p) => p.party).map((p) => p.party)).size;
+  footer.textContent = players.length
+    ? `${players.length} player${players.length === 1 ? "" : "s"}${parties ? ` · ${parties} ${parties === 1 ? "party" : "parties"}` : ""} · Steam hides your friends from this list`
+    : "";
+}
+
+function setLight(id, cls) {
+  document.getElementById(id).className = "light " + cls;
+}
+
+function connect() {
+  const events = new EventSource("/events");
+  events.onopen = () => { connected = true; if (last) render(last); else setLight("light-link", "on"); };
+  events.onmessage = (event) => render(JSON.parse(event.data));
+  events.onerror = () => { connected = false; setLight("light-link", "off"); };
+}
+
+connect();
+</script>
+</body>
+</html>
