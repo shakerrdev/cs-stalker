@@ -14,8 +14,8 @@ func TestAccountIDRoundTrip(t *testing.T) {
 
 func TestValidIndividual(t *testing.T) {
 	cases := map[uint64]bool{
-		76561198034202275: true,
-		76561197960265728: true,
+		76561198034202275:  true,
+		76561197960265728:  true,
 		103582791429521412: false,
 		0:                  false,
 		1:                  false,
