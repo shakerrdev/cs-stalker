@@ -15,6 +15,26 @@ go run ./cmd/cs-stalker
 
 `make run` does the same, and `task watch` restarts the server whenever a Go, HTML or CSS file changes. The server listens on http://localhost:8085 and, with a database configured, creates or updates its tables on startup.
 
+## Live match lookup
+
+`cs-stalker-live` is a separate Windows program that shows everyone on your current CS2 server, with their Steam, Leetify and FACEIT data, on a page at http://127.0.0.1:3730 that updates by itself.
+
+```sh
+make live            # builds cs-stalker-live.exe, also from Linux or macOS
+cs-stalker-live.exe  # opens the page; -no-browser, -port, -cs2-cfg and -probe are optional
+```
+
+It needs no API keys and nothing else installed. `LEETIFY_API_KEY` is used when set, and `FACEIT_API_KEY` switches FACEIT lookups to FACEIT's official API; without it the tool uses the endpoint faceit.com's own site calls.
+
+How it works:
+
+- **Players.** CS2 reports everyone you share a server with to Steam, which keeps them in its "recently played with" list. The tool loads `steamclient64.dll` (path from `HKCU\Software\Valve\Steam\ActiveProcess`) and reads that list through `SteamClient021` and `SteamFriends017` (`GetCoplayFriendCount`, `GetCoplayFriend`, `GetFriendCoplayTime`, `GetFriendCoplayGame`), keeping CS2 entries and dropping your own. It calls these by their position in Valve's public headers from a process that is not a game, which is unofficial use. Steam leaves out your friends and gives no teams. It reads only while CS2 is open, every 2 seconds; CS2 itself is only seen in the process list, no handle to it is opened.
+- **Current match.** A stamp means "last played together" and is rewritten when you leave, so the newest entries are not enough. On start the tool writes `gamestate_integration_cs_stalker_live.cfg` into CS2's cfg folder, and CS2 then posts its state to `/gsi`. A `map` block appearing means you joined a server, its disappearance means you left. The roster is every entry stamped after a floor: the time CS2 started, then 20 seconds after each time you leave a map. Players from the previous match who get stamped late are left out unless they were stamped after the first new player. When the tool starts mid-match, or CS2 has not loaded the cfg yet (restart CS2 once after the first run), it takes the newest run of entries stamped within 90 seconds of each other and says so on the page.
+- **Lookups.** For each player, eight workers fetch the Steam miniprofile (name, avatar, level), the Leetify profile (Premier, ratings, bans, recent teammates) and the FACEIT profile. Results are cached for 30 minutes and failures are retried up to three times. Players who list each other as recent Leetify teammates are shown as a party.
+- **Page.** It keeps one connection to `/events` and redraws whenever the state changes. `/api/state` returns the same JSON.
+
+If Steam changes those interfaces, `cs-stalker-live.exe -probe` prints the raw list or the error.
+
 ## Environment
 
 | Variable | Purpose |

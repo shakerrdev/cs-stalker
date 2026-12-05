@@ -11,3 +11,7 @@ test:
 .PHONY: run
 run:
 	go run ./cmd/cs-stalker
+
+.PHONY: live
+live:
+	GOOS=windows GOARCH=amd64 go build -ldflags '-s -w' -o cs-stalker-live.exe ./cmd/cs-stalker-live
