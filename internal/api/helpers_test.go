@@ -40,3 +40,13 @@ func useLeetifyServer(t *testing.T, handler http.HandlerFunc) {
 	leetifyClient = &http.Client{Transport: rewriteHostTransport(server.URL)}
 	t.Cleanup(func() { leetifyClient = previous })
 }
+
+func useFaceitServer(t *testing.T, handler http.HandlerFunc) {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	previous := faceitClient
+	faceitClient = &http.Client{Transport: rewriteHostTransport(server.URL)}
+	t.Cleanup(func() { faceitClient = previous })
+}
